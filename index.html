@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0b1214" media="(prefers-color-scheme: dark)" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="QuickQuiz" />
+  <meta name="description" content="Lightweight offline CSV multiple-choice quiz app for phone. Upload, save, practice, and retry wrong answers." />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png" />
+  <title>QuickQuiz — Offline CSV MCQ</title>
+  <style>
+    :root {
+      --bg: #f6f8f8;
+      --card: #ffffff;
+      --border: #dfe5e5;
+      --border-soft: #ecf0f0;
+      --fg: #142022;
+      --muted: #5b6d70;
+      --primary: #0f766e;
+      --primary-fg: #ffffff;
+      --primary-soft: rgba(15, 118, 110, 0.11);
+      --accent: #edf2f2;
+      --success: #15803d;
+      --success-soft: rgba(21, 128, 61, 0.12);
+      --warning: #b45309;
+      --warning-soft: rgba(180, 83, 9, 0.13);
+      --error: #be123c;
+      --error-soft: rgba(190, 18, 60, 0.11);
+      --shadow: 0 2px 10px rgba(15, 32, 34, 0.05);
+      --shadow-lg: 0 12px 32px rgba(15, 32, 34, 0.18);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0c1315;
+        --card: #141f22;
+        --border: #253438;
+        --border-soft: #1d2a2e;
+        --fg: #eef3f4;
+        --muted: #93a7ab;
+        --primary: #2dd4bf;
+        --primary-fg: #07221f;
+        --primary-soft: rgba(45, 212, 191, 0.14);
+        --accent: #1c2a2e;
+        --success: #4ade80;
+        --success-soft: rgba(74, 222, 128, 0.14);
+        --warning: #fbbf24;
+        --warning-soft: rgba(251, 191, 36, 0.15);
+        --error: #fb7185;
+        --error-soft: rgba(251, 113, 133, 0.14);
+        --shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+        --shadow-lg: 0 16px 36px rgba(0, 0, 0, 0.55);
+      }
+    }
+    *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; min-height: 100%; background: var(--bg); color: var(--fg); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { background: none; border: 0; cursor: pointer; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .hidden { display: none !important; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .app { max-width: 520px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; }
+    .hdr { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--border-soft); padding: 11px 14px; }
+    .hdr-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .logo { width: 36px; height: 36px; border-radius: 11px; background: var(--primary); color: var(--primary-fg); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .brand h1 { font-size: 16px; font-weight: 700; margin: 0; letter-spacing: -0.015em; line-height: 1.15; }
+    .brand p { font-size: 12px; color: var(--muted); margin: 2px 0 0; line-height: 1; }
+    main { flex: 1; padding: 14px 14px max(24px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; animation: fade .18s ease-out; }
+    @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 15px; box-shadow: var(--shadow); position: relative; }
+    .dropzone { border: 2px dashed var(--border); text-align: center; padding: 24px 18px; display: flex; flex-direction: column; gap: 14px; align-items: center; }
+    .dropzone.over { border-color: var(--primary); background: var(--primary-soft); }
+    .dz-icon { width: 48px; height: 48px; border-radius: 14px; background: var(--primary-soft); color: var(--primary); display: flex; align-items: center; justify-content: center; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border-radius: 12px; font-size: 14px; font-weight: 600; min-height: 46px; padding: 0 14px; transition: transform .08s, opacity .15s, background .15s; }
+    .btn:active:not(:disabled) { transform: scale(0.985); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn-sm { min-height: 38px; font-size: 12.5px; padding: 0 12px; border-radius: 10px; }
+    .btn-primary { background: var(--primary); color: var(--primary-fg); }
+    .btn-outline { background: var(--card); border: 1px solid var(--border); color: var(--fg); }
+    .btn-outline:hover:not(:disabled) { background: var(--accent); }
+    .btn-danger { background: var(--error); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-ghost { color: var(--muted); padding: 6px 8px; min-height: 34px; border-radius: 9px; font-size: 13px; font-weight: 500; }
+    .btn-ghost:hover { background: var(--accent); color: var(--fg); }
+    .btn-block { width: 100%; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .row-wrap { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .grow { flex: 1; min-width: 0; }
+    .muted { color: var(--muted); }
+    .xs { font-size: 12px; }
+    .sm { font-size: 13px; }
+    .badge { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 7px; font-size: 12px; font-weight: 600; }
+    .b-ok { color: var(--success); background: var(--success-soft); }
+    .b-err { color: var(--error); background: var(--error-soft); }
+    .b-warn { color: var(--warning); background: var(--warning-soft); }
+    .b-pri { color: var(--primary); background: var(--primary-soft); }
+    .b-mut { color: var(--muted); background: var(--bg); }
+    .field, select, textarea { width: 100%; border: 1px solid var(--border); background: var(--bg); border-radius: 11px; padding: 9px 12px; font-size: 14px; }
+    select { min-height: 38px; padding: 6px 10px; font-size: 12.5px; }
+    textarea { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; resize: vertical; }
+    .search-wrap { position: relative; }
+    .search-wrap svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+    .search-wrap input { padding-left: 36px; background: var(--card); min-height: 42px; }
+    .deck-title { font-size: 14.5px; font-weight: 650; margin: 0; line-height: 1.3; }
+    .deck-meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .menu { position: absolute; right: 12px; top: 48px; z-index: 30; width: 176px; background: var(--card); border: 1px solid var(--border); border-radius: 13px; box-shadow: var(--shadow-lg); padding: 4px 0; }
+    .menu button { width: 100%; display: flex; align-items: center; gap: 9px; padding: 10px 13px; font-size: 13px; font-weight: 500; text-align: left; }
+    .menu button:hover { background: var(--accent); }
+    .menu .sep { height: 1px; background: var(--border-soft); margin: 4px 0; }
+    .menu .err { color: var(--error); }
+    .footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 14px; padding-top: 4px; font-size: 12px; color: var(--muted); }
+    .footer-links button { font-weight: 500; color: var(--muted); }
+    .footer-links button:hover { color: var(--fg); }
+    .switch { width: 42px; height: 24px; border-radius: 99px; background: var(--border); position: relative; flex-shrink: 0; transition: background .18s; }
+    .switch[data-on="true"] { background: var(--primary); }
+    .switch::after { content: ''; width: 18px; height: 18px; border-radius: 50%; background: var(--card); position: absolute; top: 3px; left: 3px; transition: transform .18s; box-shadow: 0 1px 2px rgba(0,0,0,.22); }
+    .switch[data-on="true"]::after { transform: translateX(18px); }
+    .map-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px; }
+    .map-row select { width: 58%; }
+    .progress { height: 6px; background: var(--border); border-radius: 99px; overflow: hidden; margin-top: 8px; }
+    .progress > div { height: 100%; background: var(--primary); border-radius: 99px; transition: width .24s ease-out; }
+    .q-text { font-size: 17px; font-weight: 650; line-height: 1.42; margin: 4px 0 6px; letter-spacing: -0.01em; }
+    .opt { width: 100%; min-height: 54px; padding: 11px 13px; border-radius: 14px; border: 1.5px solid var(--border); background: var(--card); display: flex; align-items: center; gap: 12px; text-align: left; transition: border-color .15s, background .15s, transform .08s; }
+    .opt:hover:not(:disabled) { border-color: var(--primary); }
+    .opt:active:not(:disabled) { transform: scale(0.99); }
+    .opt.sel { border-color: var(--primary); background: var(--primary-soft); }
+    .opt.ok { border-color: var(--success); background: var(--success-soft); }
+    .opt.bad { border-color: var(--error); background: var(--error-soft); }
+    .opt-key { width: 28px; height: 28px; border-radius: 8px; background: var(--bg); color: var(--muted); display: flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 700; flex-shrink: 0; }
+    .opt.sel .opt-key { background: var(--primary); color: var(--primary-fg); }
+    .opt.ok .opt-key { background: var(--success); color: #fff; }
+    .opt.bad .opt-key { background: var(--error); color: #fff; }
+    .opt-lbl { flex: 1; font-size: 14.5px; line-height: 1.35; }
+    .ftr { position: sticky; bottom: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top: 1px solid var(--border-soft); padding: 11px 14px max(12px, env(safe-area-inset-bottom)); }
+    .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .stat-box { background: var(--bg); border-radius: 12px; padding: 10px 6px; text-align: center; }
+    .stat-box strong { display: block; font-size: 19px; line-height: 1.15; }
+    .stat-box span { font-size: 12px; color: var(--muted); }
+    .chip-strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+    .chip { padding: 6px 12px; border-radius: 99px; font-size: 12px; font-weight: 600; white-space: nowrap; flex-shrink: 0; border: 1px solid var(--border); background: var(--card); color: var(--muted); }
+    .chip.on { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+    .ring-wrap { position: relative; width: 116px; height: 116px; margin: 0 auto; }
+    .ring-wrap svg { width: 116px; height: 116px; transform: rotate(-90deg); }
+    .ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .ring-center strong { font-size: 26px; line-height: 1; }
+    .ring-center span { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .code-sample { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; background: var(--bg); padding: 9px 11px; border-radius: 10px; overflow-x: auto; white-space: nowrap; color: var(--fg); }
+    .modal-bg { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, 0.48); display: flex; align-items: flex-end; justify-content: center; animation: fade .15s ease-out; }
+    @media (min-width: 560px) { .modal-bg { align-items: center; padding: 16px; } }
+    .modal { background: var(--card); border: 1px solid var(--border); width: 100%; max-width: 440px; border-radius: 20px 20px 0 0; padding: 18px 18px max(18px, env(safe-area-inset-bottom)); box-shadow: var(--shadow-lg); max-height: 90dvh; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+    @media (min-width: 560px) { .modal { border-radius: 20px; } }
+    .modal h2 { font-size: 16px; font-weight: 700; margin: 0; }
+    .toggle-list { border: 1px solid var(--border-soft); border-radius: 13px; padding: 0 12px; }
+    .toggle-item { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; text-align: left; border-bottom: 1px solid var(--border-soft); }
+    .toggle-item:last-child { border-bottom: 0; }
+    .seg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+    .seg { min-height: 44px; border-radius: 11px; border: 1px solid var(--border); font-size: 12.5px; font-weight: 650; }
+    .seg.on { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+    .seg.on-err { border-color: var(--error); background: var(--error-soft); color: var(--error); }
+    .hist-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border-soft); font-size: 12.5px; }
+    .hist-row:last-child { border-bottom: 0; }
+    #toast { position: fixed; left: 50%; bottom: max(76px, calc(env(safe-area-inset-bottom) + 64px)); transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 8px 16px; border-radius: 99px; font-size: 12.5px; font-weight: 500; box-shadow: var(--shadow-lg); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 60; white-space: nowrap; max-width: 90vw; overflow: hidden; text-overflow: ellipsis; }
+    #toast.show { opacity: 1; }
+    .stack-sm { display: flex; flex-direction: column; gap: 8px; }
+    .stack-md { display: flex; flex-direction: column; gap: 12px; }
+    .rev-ans { padding: 7px 10px; border-radius: 9px; font-size: 12.5px; }
+    .install-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 13px; background: var(--primary-soft); border: 1px solid color-mix(in srgb, var(--primary) 28%, transparent); font-size: 12.5px; }
+  </style>
+</head>
+<body>
+  <div id="app" class="app"></div>
+  <div id="modal-root" class="hidden"></div>
+  <div id="toast"></div>
+  <input id="csv-input" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" class="hidden" />
+  <input id="bak-input" type="file" accept=".json,application/json" class="hidden" />
+
+  <script>
+  (function () {
+    'use strict';
+
+    const SAMPLE_CSV = [
+      'question,option_a,option_b,option_c,option_d,answer,explanation,topic',
+      '"Which planet is known as the Red Planet?",Venus,Mars,Jupiter,Mercury,B,"Iron oxide (rust) on the Martian surface gives Mars its reddish color.",Astronomy',
+      '"What is the chemical symbol for Gold?",Go,Gd,Au,Ag,C,"Au comes from the Latin word aurum, meaning shining dawn.",Chemistry',
+      '"Which data structure operates on a LIFO (Last In, First Out) principle?",Queue,Stack,Linked List,Heap,B,"A stack pushes and pops elements from the same end.",CS',
+      '"What is the capital of Australia?",Sydney,Melbourne,Canberra,Perth,C,"Canberra was chosen as a compromise between Sydney and Melbourne in 1908.",Geography',
+      '"Which gas makes up roughly 78% of Earth\'s atmosphere?",Oxygen,Carbon Dioxide,Nitrogen,Argon,C,"Nitrogen accounts for about 78%, oxygen 21%, and argon nearly 1%.",Science',
+      '"In HTTP, which status code indicates a resource was not found?",301,403,404,500,C,"404 Not Found means the server could not find the requested resource.",Web',
+      '"Who wrote the play Hamlet?",Charles Dickens,William Shakespeare,Jane Austen,Leo Tolstoy,B,"William Shakespeare wrote Hamlet around 1600.",Literature',
+      '"What is the smallest prime number?",0,1,2,3,C,"2 is the smallest prime number and the only even prime.",Math',
+      '"Which organ produces insulin in the human body?",Liver,Kidney,Pancreas,Spleen,C,"Beta cells in the pancreas secrete insulin to regulate blood glucose.",Biology',
+      '"What does CPU stand for?",Central Process Unit,Central Processing Unit,Computer Personal Unit,Core Power Unit,B,"The CPU executes instructions that make up a computer program.",CS',
+      '"Which ocean is the largest by surface area?",Atlantic,Indian,Arctic,Pacific,D,"The Pacific Ocean covers about one-third of Earth\'s surface.",Geography',
+      '"At standard pressure, at what temperature (°C) does water boil?",90,95,100,110,C,"Water boils at 100 °C (212 °F) at sea level.",Physics'
+    ].join('\n');
+
+    /* --- Storage: IndexedDB -> localStorage -> memory --- */
+    const DB = 'quickquiz_offline_v1', STORE = 'decks', LS = 'quickquiz_offline_decks_v1';
+    let storeMode = 'idb', mem = [], dbP = null;
+    function openDB() {
+      if (dbP) return dbP;
+      dbP = new Promise((res, rej) => {
+        try {
+          if (!window.indexedDB) return rej();
+          const r = indexedDB.open(DB, 1);
+          r.onupgradeneeded = e => { const d = e.target.result; if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, { keyPath: 'id' }); };
+          r.onsuccess = e => res(e.target.result);
+          r.onerror = () => rej(r.error);
+        } catch (e) { rej(e); }
+      });
+      return dbP;
+    }
+    async function dbGetAll() {
+      try {
+        const d = await openDB(); storeMode = 'idb';
+        return await new Promise((res, rej) => { const r = d.transaction(STORE, 'readonly').objectStore(STORE).getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => rej(r.error); });
+      } catch {
+        try { storeMode = 'ls'; return JSON.parse(localStorage.getItem(LS) || '[]'); }
+        catch { storeMode = 'mem'; return mem.slice(); }
+      }
+    }
+    async function dbPut(deck) {
+      if (storeMode === 'idb') {
+        try {
+          const d = await openDB();
+          await new Promise((res, rej) => { const t = d.transaction(STORE, 'readwrite'); t.objectStore(STORE).put(deck); t.oncomplete = res; t.onerror = () => rej(t.error); });
+          return;
+        } catch { storeMode = 'ls'; }
+      }
+      if (storeMode === 'ls') {
+        try {
+          const all = state.decks.filter(x => x.id !== deck.id); all.push(deck);
+          localStorage.setItem(LS, JSON.stringify(all)); return;
+        } catch { storeMode = 'mem'; }
+      }
+      const i = mem.findIndex(x => x.id === deck.id);
+      if (i >= 0) mem[i] = deck; else mem.push(deck);
+    }
+    async function dbDel(id) {
+      if (storeMode === 'idb') {
+        try {
+          const d = await openDB();
+          await new Promise((res, rej) => { const t = d.transaction(STORE, 'readwrite'); t.objectStore(STORE).delete(id); t.oncomplete = res; t.onerror = () => rej(t.error); });
+          return;
+        } catch { storeMode = 'ls'; }
+      }
+      if (storeMode === 'ls') {
+        try { localStorage.setItem(LS, JSON.stringify(state.decks.filter(x => x.id !== id))); return; }
+        catch { storeMode = 'mem'; }
+      }
+      mem = mem.filter(x => x.id !== id);
+    }
+
+    /* --- CSV Parser (RFC 4180) --- */
+    function detectDelim(txt) {
+      const s = txt.replace(/^\uFEFF/, '').split(/\r?\n/).slice(0, 6).join('\n');
+      const c = { ',': 0, ';': 0, '\t': 0 }; let q = false;
+      for (let i = 0; i < s.length; i++) {
+        const ch = s[i];
+        if (ch === '"') { if (q && s[i + 1] === '"') i++; else q = !q; }
+        else if (!q && c[ch] !== undefined) c[ch]++;
+      }
+      if (c['\t'] > c[','] && c['\t'] >= c[';']) return '\t';
+      return c[';'] > c[','] ? ';' : ',';
+    }
+    function parseCSV(txt, delim) {
+      const src = txt.replace(/^\uFEFF/, '');
+      const rows = []; let row = [], f = '', q = false;
+      for (let i = 0; i < src.length; i++) {
+        const ch = src[i], nx = src[i + 1];
+        if (q) {
+          if (ch === '"') { if (nx === '"') { f += '"'; i++; } else q = false; }
+          else f += ch;
+        } else {
+          if (ch === '"' && !f.length) q = true;
+          else if (ch === delim) { row.push(f.trim()); f = ''; }
+          else if (ch === '\r' && nx === '\n') { row.push(f.trim()); if (row.some(Boolean)) rows.push(row); row = []; f = ''; i++; }
+          else if (ch === '\n' || ch === '\r') { row.push(f.trim()); if (row.some(Boolean)) rows.push(row); row = []; f = ''; }
+          else f += ch;
+        }
+      }
+      row.push(f.trim()); if (row.some(Boolean)) rows.push(row);
+      return rows;
+    }
+    function looksLikeHeader(r) {
+      if (!r || r.length < 2) return false;
+      const w = ['question','prompt','query','stem','q','option','opt','choice','ans','answer','correct','key','explanation','explain','rationale','topic','category','subject','chapter','a','b','c','d'];
+      let h = 0;
+      for (const cell of r) {
+        const n = cell.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (w.some(k => n === k || (k.length >= 3 && n.includes(k)))) h++;
+      }
+      return h >= 2;
+    }
+    function autoMap(headers, sample) {
+      const norm = h => (h || '').toLowerCase().trim().replace(/[\s_-]+/g, '');
+      const m = { question: -1, options: [], answer: -1, explanation: -1, topic: -1 };
+      const used = new Set();
+      const pick = preds => {
+        for (const p of preds) for (let i = 0; i < headers.length; i++) if (!used.has(i) && p(norm(headers[i]))) { used.add(i); return i; }
+        return -1;
+      };
+      m.question = pick([n => /^(question|q|prompt|stem)$/.test(n), n => /(question|prompt|query)/.test(n)]);
+      m.answer = pick([n => /^(answer|ans|correct|correctanswer|rightanswer|answerkey|key)$/.test(n), n => n.includes('correct') || n.startsWith('ans')]);
+      m.explanation = pick([n => /^(explanation|explain|rationale|solution|reason|note|notes|hint)$/.test(n), n => /(explain|rationale|feedback)/.test(n)]);
+      m.topic = pick([n => /^(topic|category|subject|tag|chapter|section)$/.test(n), n => /(topic|category|subject)/.test(n)]);
+      ['a|1','b|2','c|3','d|4','e|5','f|6'].forEach(pair => {
+        const re = new RegExp(`^(option|opt|choice)?(${pair})$`);
+        const i = pick([n => re.test(n)]);
+        if (i >= 0) m.options.push(i);
+      });
+      if (m.question < 0) for (let i = 0; i < headers.length; i++) if (!used.has(i)) { m.question = i; used.add(i); break; }
+      if (m.options.length < 2) {
+        const rem = []; for (let i = 0; i < headers.length; i++) if (!used.has(i)) rem.push(i);
+        if (m.answer < 0 && rem.length >= 3) {
+          const cnt = Math.min(4, rem.length - 1);
+          m.options = rem.slice(0, cnt); m.options.forEach(i => used.add(i));
+          let a = rem[cnt];
+          for (const c of rem.slice(cnt)) {
+            const vals = (sample || []).slice(0, 8).map(r => (r[c] || '').trim());
+            if (vals.length && vals.filter(v => /^[a-fA-F1-6][\.\)]?$/.test(v)).length >= Math.ceil(vals.length * 0.6)) { a = c; break; }
+          }
+          m.answer = a; used.add(a);
+        } else {
+          for (const i of rem) { if (m.options.length >= 6) break; m.options.push(i); used.add(i); }
+        }
+      }
+      if (m.answer < 0) for (let i = 0; i < headers.length; i++) if (!used.has(i)) { m.answer = i; used.add(i); break; }
+      return m;
+    }
+    function resolveAns(raw, opts) {
+      const s = String(raw ?? '').trim(); if (!s) return -1;
+      const exact = opts.findIndex(o => o.trim().toLowerCase() === s.toLowerCase());
+      const lm = s.match(/^(?:option|choice|ans(?:wer)?)?\s*[:\-]?\s*([A-Fa-f])\s*[\.\)\:\]]?$/i);
+      if (lm) { const i = lm[1].toUpperCase().charCodeAt(0) - 65; if (i >= 0 && i < opts.length) return i; }
+      if (exact >= 0) return exact;
+      const nm = s.match(/^(?:option|choice)?\s*(\d)\s*[\.\)\:]?$/i);
+      if (nm) { const i = parseInt(nm[1], 10) - 1; if (i >= 0 && i < opts.length) return i; }
+      const pm = s.match(/^([A-Fa-f])[\)\.\:\-]\s+/);
+      if (pm) { const i = pm[1].toUpperCase().charCodeAt(0) - 65; if (i >= 0 && i < opts.length) return i; }
+      return -1;
+    }
+    function buildQs(rows, hasH, m) {
+      const data = hasH ? rows.slice(1) : rows, qs = []; let skipped = 0;
+      for (const r of data) {
+        const q = (r[m.question] || '').trim(); if (!q) { skipped++; continue; }
+        const opts = []; for (const c of m.options) { const v = (r[c] || '').trim(); if (c >= 0 && v) opts.push(v); }
+        if (opts.length < 2) { skipped++; continue; }
+        const ans = resolveAns(r[m.answer], opts); if (ans < 0) { skipped++; continue; }
+        qs.push({ q, options: opts, answer: ans, explanation: m.explanation >= 0 ? (r[m.explanation] || '').trim() : '', topic: m.topic >= 0 ? (r[m.topic] || '').trim() : '' });
+      }
+      return { questions: qs, skipped };
+    }
+
+    /* --- Helpers --- */
+    const L = ['A','B','C','D','E','F'];
+    const uid = () => Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+    const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const fmtDur = s => { s = Math.max(0, Math.round(s || 0)); const m = Math.floor(s / 60), r = s % 60; return m ? `${m}m ${String(r).padStart(2,'0')}s` : `${r}s`; };
+    const relTime = ts => { if (!ts) return ''; const d = Math.floor((Date.now() - ts) / 1000); if (d < 60) return 'Just now'; if (d < 3600) return `${Math.floor(d/60)}m ago`; if (d < 86400) return `${Math.floor(d/3600)}h ago`; if (d < 604800) return `${Math.floor(d/86400)}d ago`; return new Date(ts).toLocaleDateString(undefined,{month:'short',day:'numeric'}); };
+    let tmr; function toast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(tmr); tmr = setTimeout(() => el.classList.remove('show'), 2300); }
+    function dl(name, txt, mime) { const b = new Blob([txt], { type: mime }), u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 900); }
+
+    const IC = {
+      up: '<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0-12l-4 4m4-4l4 4"/></svg>',
+      plus: '<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14"/></svg>',
+      back: '<svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>',
+      play: '<svg width="15" height="15" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
+      chk: '<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>',
+      x: '<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>',
+      flag: '<svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 21V4h11l-2 4.5L16 13H5"/></svg>',
+      flagOn: '<svg width="17" height="17" fill="currentColor" viewBox="0 0 24 24"><path d="M5 3a1 1 0 00-1 1v17a1 1 0 102 0v-7h10a1 1 0 00.9-1.45L15.1 9l1.8-3.55A1 1 0 0016 4H5z"/></svg>',
+      more: '<svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/></svg>',
+      dl: '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 14V4m0 10l-4-4m4 4l4-4"/></svg>',
+      del: '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M10 11v6m4-6v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4h6v3"/></svg>',
+      edit: '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.9 3.5a2.1 2.1 0 113 3L7.5 18.8 3 20l1.2-4.5L16.9 3.5z"/></svg>',
+      ref: '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v6h6M20 20v-6h-6M5.6 17.4A9 9 0 0019.8 13M4.2 11A9 9 0 0118.4 6.6"/></svg>',
+      paste: '<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2"/></svg>',
+      src: '<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="M20 20l-3.5-3.5"/></svg>',
+      book: '<svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.2C10.5 5 8.5 4.5 6 4.5c-1.1 0-2 .9-2 2v11c0 .6.4 1 1 1 2.5 0 4.8.5 7 2 2.2-1.5 4.5-2 7-2 .6 0 1-.4 1-1v-11c0-1.1-.9-2-2-2-2.5 0-4.5.5-6 1.7zm0 0v14.3"/></svg>'
+    };
+
+    let pwaPrompt = null;
+    window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); pwaPrompt = e; if (state.view === 'home') render(); });
+    window.addEventListener('appinstalled', () => { pwaPrompt = null; if (state.view === 'home') render(); toast('Installed on your phone!'); });
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+    }
+
+    const state = {
+      view: 'home', decks: [], search: '', draft: null, quiz: null, result: null, filter: 'all', menuId: null,
+      prefs: { mode: 'all', count: 10, shuffleQ: true, shuffleOpts: false, instant: true }
+    };
+
+    function sortDecks() { state.decks.sort((a, b) => (b.lastPracticedAt || b.createdAt || 0) - (a.lastPracticedAt || a.createdAt || 0)); }
+
+    function startImport(text, fileName) {
+      if (!String(text || '').trim()) return toast('CSV is empty');
+      const delimiter = detectDelim(text), rows = parseCSV(text, delimiter);
+      if (!rows.length) return toast('No rows found');
+      const hasHeader = looksLikeHeader(rows[0]);
+      const headers = hasHeader ? rows[0] : rows[0].map((_, i) => `Column ${i + 1}`);
+      const mapping = autoMap(headers, hasHeader ? rows.slice(1) : rows);
+      state.draft = {
+        name: (fileName || 'My Quiz').replace(/\.(csv|tsv|txt)$/i, '').replace(/[_-]+/g, ' ').trim() || 'My Quiz',
+        fileName: fileName || 'quiz.csv', rawCsv: text, delimiter, rows, hasHeader, mapping
+      };
+      state.view = 'import'; render();
+    }
+
+    async function saveImport() {
+      const d = state.draft; if (!d) return;
+      const p = buildQs(d.rows, d.hasHeader, d.mapping);
+      if (!p.questions.length) return toast('No valid questions found');
+      const deck = {
+        id: uid(), name: (d.name || 'Untitled').trim(), fileName: d.fileName, createdAt: Date.now(), lastPracticedAt: null,
+        questions: p.questions, rawCsv: d.rawCsv, attempts: [], bestPct: null, lastPct: null, wrongIndices: [], savedProgress: null
+      };
+      state.decks.unshift(deck); await dbPut(deck);
+      state.draft = null; state.view = 'home'; render();
+      toast(`Saved "${deck.name}" (${deck.questions.length} Qs)`);
+    }
+
+    async function addDemo() {
+      const rows = parseCSV(SAMPLE_CSV, ','), m = autoMap(rows[0], rows.slice(1)), p = buildQs(rows, true, m);
+      const deck = { id: uid(), name: 'General Knowledge Demo', fileName: 'sample_mcq.csv', createdAt: Date.now(), lastPracticedAt: null, questions: p.questions, rawCsv: SAMPLE_CSV, attempts: [], bestPct: null, lastPct: null, wrongIndices: [], savedProgress: null };
+      state.decks.unshift(deck); await dbPut(deck); render(); toast('Demo quiz saved!');
+    }
+
+    function launch(deck, opts) {
+      closeModal();
+      let idxs = deck.questions.map((_, i) => i);
+      if (opts.mode === 'wrong' && deck.wrongIndices.length) idxs = deck.wrongIndices.filter(i => i < deck.questions.length);
+      if (opts.shuffleQ) idxs = shuffle(idxs);
+      if (opts.mode === 'random') idxs = idxs.slice(0, Math.max(1, Math.min(opts.count || 10, idxs.length)));
+      const items = idxs.map(qIdx => {
+        let optOrder = deck.questions[qIdx].options.map((_, i) => i);
+        if (opts.shuffleOpts) optOrder = shuffle(optOrder);
+        return { qIdx, optOrder, chosen: null, flagged: false };
+      });
+      state.quiz = {
+        deckId: deck.id, deckName: deck.name,
+        modeLabel: opts.mode === 'wrong' ? 'Retry Wrong' : opts.mode === 'random' ? `Random ${items.length}` : 'Full Deck',
+        instant: !!opts.instant, items, current: 0, elapsedBefore: 0, startedAt: Date.now()
+      };
+      state.view = 'quiz'; render();
+    }
+
+    async function saveExit() {
+      const q = state.quiz; if (!q) return;
+      const d = state.decks.find(x => x.id === q.deckId);
+      if (d) { d.savedProgress = Object.assign({}, q, { elapsedBefore: q.elapsedBefore + Math.floor((Date.now() - q.startedAt) / 1000) }); await dbPut(d); }
+      state.quiz = null; state.view = 'home'; render(); toast('Progress saved');
+    }
+
+    async function finish() {
+      const q = state.quiz; if (!q) return;
+      const d = state.decks.find(x => x.id === q.deckId); if (!d) return;
+      const dur = q.elapsedBefore + Math.floor((Date.now() - q.startedAt) / 1000);
+      let correct = 0, wrong = 0, skipped = 0; const ws = new Set();
+      const details = q.items.map(it => {
+        const o = d.questions[it.qIdx], cIdx = it.chosen !== null ? it.optOrder[it.chosen] : null;
+        let status = 'skipped';
+        if (cIdx === null) { skipped++; ws.add(it.qIdx); }
+        else if (cIdx === o.answer) { correct++; status = 'correct'; }
+        else { wrong++; status = 'wrong'; ws.add(it.qIdx); }
+        return { q: o.q, options: o.options, correctIdx: o.answer, chosenIdx: cIdx, explanation: o.explanation, flagged: it.flagged, status };
+      });
+      const total = q.items.length, pct = Math.round((correct / total) * 100), prevBest = d.bestPct;
+      d.lastPracticedAt = Date.now(); d.lastPct = pct; if (d.bestPct === null || pct > d.bestPct) d.bestPct = pct; d.savedProgress = null;
+      if (q.modeLabel === 'Full Deck') d.wrongIndices = Array.from(ws);
+      else { const tested = new Set(q.items.map(i => i.qIdx)); d.wrongIndices = Array.from(new Set([...(d.wrongIndices || []).filter(i => !tested.has(i)), ...ws])); }
+      d.attempts = d.attempts || [];
+      d.attempts.unshift({ date: Date.now(), correct, wrong, skipped, total, pct, mode: q.modeLabel, durationSec: dur });
+      if (d.attempts.length > 30) d.attempts.length = 30;
+      await dbPut(d);
+      state.result = { deckId: d.id, deckName: d.name, modeLabel: q.modeLabel, correct, wrong, skipped, total, pct, prevBest, dur, details, wrongCount: details.filter(x => x.status !== 'correct').length };
+      state.filter = 'all'; state.quiz = null; state.view = 'results'; render();
+    }
+
+    /* --- Modals --- */
+    function openModal(html) {
+      const r = document.getElementById('modal-root');
+      r.innerHTML = `<div class="modal-bg" data-bd="1"><div class="modal">${html}</div></div>`;
+      r.classList.remove('hidden');
+      r.querySelector('[data-bd]').onclick = e => { if (e.target.dataset.bd) closeModal(); };
+    }
+    function closeModal() { const r = document.getElementById('modal-root'); r.classList.add('hidden'); r.innerHTML = ''; }
+
+    function showPaste() {
+      openModal(`
+        <div class="row" style="justify-content:space-between"><h2>Paste CSV Text</h2><button class="btn-ghost" data-act="close">${IC.x}</button></div>
+        <p class="xs muted" style="margin:0">Paste rows copied from Sheets, Excel, Notes, or ChatGPT.</p>
+        <textarea id="paste-box" rows="7" placeholder="question,option_a,option_b,option_c,option_d,answer&#10;What is 2+2?,2,3,4,5,C"></textarea>
+        <div class="row">
+          <button class="btn btn-outline grow" data-act="close">Cancel</button>
+          <button class="btn btn-primary grow" id="paste-go">Continue</button>
+        </div>
+      `);
+      document.getElementById('paste-go').onclick = () => {
+        const v = document.getElementById('paste-box').value; if (!v.trim()) return toast('Paste CSV rows first');
+        closeModal(); startImport(v, 'Pasted Quiz.csv');
+      };
+    }
+
+    function showStart(d) {
+      const wl = (d.wrongIndices || []).length, p = Object.assign({}, state.prefs);
+      if (p.mode === 'wrong' && !wl) p.mode = 'all';
+      const draw = () => {
+        const cnt = p.mode === 'wrong' ? wl : p.mode === 'random' ? Math.min(p.count, d.questions.length) : d.questions.length;
+        openModal(`
+          <div class="row" style="justify-content:space-between;align-items:flex-start">
+            <div class="grow"><h2 class="truncate">${esc(d.name)}</h2><div class="xs muted tabular">${d.questions.length} Qs${d.bestPct !== null ? ` · Best ${d.bestPct}%` : ''}</div></div>
+            <button class="btn-ghost" data-act="close">${IC.x}</button>
+          </div>
+          <div class="stack-sm">
+            <div class="xs muted" style="font-weight:600">Question set</div>
+            <div class="seg-grid">
+              <button class="seg ${p.mode==='all'?'on':''}" data-m="all">All (${d.questions.length})</button>
+              <button class="seg ${p.mode==='wrong'?'on-err':''}" data-m="wrong" ${wl?'':'disabled'}>Wrong (${wl})</button>
+              <button class="seg ${p.mode==='random'?'on':''}" data-m="random">Random</button>
+            </div>
+            ${p.mode==='random' ? `<div class="row">${[10,20,30,50].filter(n=>n<d.questions.length).map(n=>`<button class="btn btn-outline btn-sm grow tabular" style="${p.count===n?'border-color:var(--primary);color:var(--primary);background:var(--primary-soft)':''}" data-c="${n}">${n}</button>`).join('')}<input id="cust-c" type="number" min="1" max="${d.questions.length}" value="${p.count}" class="field tabular" style="width:66px;min-height:38px;padding:4px 6px;text-align:center" /></div>` : ''}
+          </div>
+          <div class="toggle-list">
+            <button class="toggle-item" data-t="instant"><div><div class="sm" style="font-weight:600">Instant feedback</div><div class="xs muted">Off = Exam mode (reveal at end)</div></div><div class="switch" data-on="${p.instant}"></div></button>
+            <button class="toggle-item" data-t="shuffleQ"><div><div class="sm" style="font-weight:600">Shuffle questions</div><div class="xs muted">Randomize order each run</div></div><div class="switch" data-on="${p.shuffleQ}"></div></button>
+            <button class="toggle-item" data-t="shuffleOpts"><div><div class="sm" style="font-weight:600">Shuffle options</div><div class="xs muted">Mix A/B/C/D positions</div></div><div class="switch" data-on="${p.shuffleOpts}"></div></button>
+          </div>
+          <button class="btn btn-primary btn-block" id="go-q">${IC.play} Start ${cnt} Question${cnt===1?'':'s'}</button>
+        `);
+        const mr = document.getElementById('modal-root');
+        mr.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { p.mode = b.dataset.m; draw(); });
+        mr.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { p.count = +b.dataset.c; draw(); });
+        const cc = document.getElementById('cust-c'); if (cc) cc.onchange = () => { p.count = Math.max(1, Math.min(d.questions.length, +cc.value || 10)); draw(); };
+        mr.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { p[b.dataset.t] = !p[b.dataset.t]; draw(); });
+        document.getElementById('go-q').onclick = () => { state.prefs = Object.assign({}, p); launch(d, p); };
+      };
+      draw();
+    }
+
+    function showRename(d) {
+      openModal(`<h2>Rename Deck</h2><input id="rn-in" class="field" value="${esc(d.name)}" /><div class="row"><button class="btn btn-outline grow" data-act="close">Cancel</button><button class="btn btn-primary grow" id="rn-ok">Save</button></div>`);
+      const i = document.getElementById('rn-in'); i.focus(); i.select();
+      document.getElementById('rn-ok').onclick = async () => { const v = i.value.trim(); if (!v) return; d.name = v; await dbPut(d); closeModal(); render(); toast('Renamed'); };
+    }
+
+    function showDel(d) {
+      openModal(`<h2>Delete Deck?</h2><p class="sm muted" style="margin:0">Removes <strong style="color:var(--fg)">${esc(d.name)}</strong>, its saved CSV, and attempt history.</p><div class="row"><button class="btn btn-outline grow" data-act="close">Cancel</button><button class="btn btn-danger grow" id="del-ok">Delete</button></div>`);
+      document.getElementById('del-ok').onclick = async () => { await dbDel(d.id); state.decks = state.decks.filter(x => x.id !== d.id); closeModal(); render(); toast('Deleted'); };
+    }
+
+    function showExit() {
+      openModal(`<h2>Pause Quiz?</h2><p class="sm muted" style="margin:0">Save progress to resume later from the home screen.</p><div class="stack-sm"><button class="btn btn-primary btn-block" id="ex-s">Save & Exit</button><button class="btn btn-outline btn-block" style="color:var(--error)" id="ex-d">Discard Session</button><button class="btn btn-ghost btn-block" data-act="close">Keep Going</button></div>`);
+      document.getElementById('ex-s').onclick = () => { closeModal(); saveExit(); };
+      document.getElementById('ex-d').onclick = () => { closeModal(); state.quiz = null; state.view = 'home'; render(); };
+    }
+
+    function showHist(d) {
+      const h = (d.attempts || []).map(a => `<div class="hist-row"><div><div style="font-weight:600">${esc(a.mode)} · ${fmtDur(a.durationSec)}</div><div class="xs muted">${new Date(a.date).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</div></div><div class="tabular" style="text-align:right"><strong style="color:${a.pct>=75?'var(--success)':a.pct>=50?'var(--warning)':'var(--error)'}">${a.pct}%</strong><div class="xs muted">${a.correct}/${a.total}</div></div></div>`).join('');
+      openModal(`<div class="row" style="justify-content:space-between"><h2 class="truncate">${esc(d.name)}</h2><button class="btn-ghost" data-act="close">${IC.x}</button></div><div style="max-height:55dvh;overflow-y:auto">${h || '<p class="xs muted">No runs yet.</p>'}</div>`);
+    }
+
+    /* --- Views --- */
+    function vHome() {
+      sortDecks();
+      const q = state.search.trim().toLowerCase();
+      const list = q ? state.decks.filter(d => d.name.toLowerCase().includes(q)) : state.decks;
+      return `
+        <header class="hdr"><div class="hdr-row">
+          <div class="brand"><div class="logo">${IC.book}</div><div><h1>QuickQuiz</h1><p class="tabular">${state.decks.length} saved deck${state.decks.length===1?'':'s'}</p></div></div>
+          <button class="btn btn-primary btn-sm" data-act="pick">${IC.plus} Upload CSV</button>
+        </div></header>
+        <main>
+          ${pwaPrompt ? `<div class="install-bar"><div class="grow"><strong style="color:var(--primary)">Install QuickQuiz</strong><div class="xs muted">Add to home screen for offline access</div></div><button class="btn btn-primary btn-sm" data-act="install-pwa">Install</button></div>` : ''}
+          ${storeMode==='mem' ? `<div class="badge b-warn" style="padding:9px 12px;border-radius:11px;font-weight:500">Temporary storage active. Use Backup All to keep decks.</div>` : ''}
+          ${!state.decks.length ? `
+            <section class="card dropzone" id="dz">
+              <div class="dz-icon">${IC.up}</div>
+              <div>
+                <h2 style="font-size:17px;margin:0 0 5px">Upload your MCQ CSV</h2>
+                <p class="xs muted" style="margin:0;max-width:290px">Saved privately on your phone so you can test yourself repeatedly, track scores, and retry wrong answers offline.</p>
+              </div>
+              <div class="stack-sm" style="width:100%">
+                <button class="btn btn-primary btn-block" data-act="pick">${IC.up} Choose CSV File</button>
+                <button class="btn btn-outline btn-block" data-act="paste">${IC.paste} Paste CSV Text</button>
+              </div>
+              <div class="footer-links" style="border-top:1px solid var(--border-soft);width:100%;padding-top:12px">
+                <button style="color:var(--primary);font-weight:600" data-act="demo">Try demo quiz</button>
+                <span>·</span>
+                <button data-act="sample">Download sample CSV</button>
+              </div>
+            </section>
+            <section class="card stack-sm">
+              <div class="xs muted" style="font-weight:650">Supported CSV format (flexible)</div>
+              <div class="code-sample">question, option_a, option_b, option_c, option_d, answer, explanation</div>
+              <div class="xs muted">Answers can be A–F, 1–6, or exact option text. You can map any column names on upload.</div>
+            </section>
+          ` : `
+            ${state.decks.length >= 3 ? `<div class="search-wrap">${IC.src}<input id="d-search" class="field" type="search" value="${esc(state.search)}" placeholder="Search saved decks..." /></div>` : ''}
+            <div class="stack-md">
+              ${!list.length ? `<div class="muted sm" style="text-align:center;padding:28px 0">No decks match "${esc(state.search)}".</div>` : list.map(d => {
+                const wl = (d.wrongIndices || []).length, ac = (d.attempts || []).length, res = !!d.savedProgress;
+                const rd = res ? d.savedProgress.items.filter(i => i.chosen !== null).length : 0;
+                return `
+                  <article class="card stack-md">
+                    <div class="row" style="align-items:flex-start">
+                      <div class="grow">
+                        <h2 class="deck-title truncate">${esc(d.name)}</h2>
+                        <div class="deck-meta tabular">${d.questions.length} Qs · ${ac ? `${ac} run${ac===1?'':'s'}` : 'Not attempted'}${d.lastPracticedAt ? ` · ${relTime(d.lastPracticedAt)}` : ''}</div>
+                      </div>
+                      <button class="btn-ghost" data-act="menu" data-id="${d.id}" aria-label="More">${IC.more}</button>
+                    </div>
+                    ${state.menuId === d.id ? `
+                      <div class="menu">
+                        <button data-act="rename" data-id="${d.id}">${IC.edit} Rename</button>
+                        <button data-act="export" data-id="${d.id}">${IC.dl} Export CSV</button>
+                        ${ac ? `<button data-act="hist" data-id="${d.id}">${IC.ref} History (${ac})</button>` : ''}
+                        <div class="sep"></div>
+                        <button class="err" data-act="del" data-id="${d.id}">${IC.del} Delete</button>
+                      </div>
+                    ` : ''}
+                    ${(d.bestPct!==null || res) ? `<div class="row-wrap">
+                      ${d.bestPct!==null ? `<span class="badge tabular ${d.bestPct>=75?'b-ok':d.bestPct>=50?'b-warn':'b-err'}">Best ${d.bestPct}%</span>` : ''}
+                      ${d.lastPct!==null && ac>1 ? `<span class="badge b-mut tabular">Last ${d.lastPct}%</span>` : ''}
+                      ${res ? `<span class="badge b-pri tabular">Paused ${rd}/${d.savedProgress.items.length}</span>` : ''}
+                    </div>` : ''}
+                    <div class="row">
+                      ${res ? `
+                        <button class="btn btn-primary btn-sm grow" style="min-height:44px" data-act="resume" data-id="${d.id}">${IC.play} Resume</button>
+                        <button class="btn btn-outline btn-sm" style="min-height:44px" data-act="start" data-id="${d.id}">New Run</button>
+                      ` : `
+                        <button class="btn btn-primary btn-sm grow" style="min-height:44px" data-act="start" data-id="${d.id}">${IC.play} Start Quiz</button>
+                        ${wl ? `<button class="btn btn-outline btn-sm tabular" style="min-height:44px;color:var(--error)" data-act="retry" data-id="${d.id}">Retry ${wl} Wrong</button>` : ''}
+                      `}
+                    </div>
+                  </article>
+                `;
+              }).join('')}
+            </div>
+            <div class="footer-links">
+              <button data-act="paste">Paste CSV</button><span>·</span>
+              <button data-act="sample">Sample CSV</button><span>·</span>
+              <button data-act="bak-out">Backup All</button><span>·</span>
+              <button data-act="bak-in">Restore</button>
+            </div>
+          `}
+        </main>
+      `;
+    }
+
+    function vImport() {
+      const d = state.draft; if (!d) return vHome();
+      const hdrs = d.hasHeader ? d.rows[0] : d.rows[0].map((_, i) => `Column ${i + 1}`);
+      const p = buildQs(d.rows, d.hasHeader, d.mapping);
+      const optsHtml = (sel, none) => (none ? `<option value="-1" ${sel===-1?'selected':''}>— None —</option>` : '') + hdrs.map((h, i) => `<option value="${i}" ${sel===i?'selected':''}>${i+1}: ${esc((h||`Col ${i+1}`).slice(0,26))}</option>`).join('');
+      const slots = Math.min(6, Math.max(4, d.mapping.options.length));
+      return `
+        <header class="hdr"><div class="hdr-row" style="justify-content:flex-start"><button class="btn-ghost" data-act="cancel-imp">${IC.back}</button><h1 style="font-size:16px;margin:0">Import CSV</h1></div></header>
+        <main>
+          <section class="card stack-md">
+            <div><label class="xs muted" style="display:block;margin-bottom:4px;font-weight:600">Deck Name</label><input id="imp-name" class="field" value="${esc(d.name)}" /></div>
+            <div class="row" style="justify-content:space-between">
+              <button class="row" data-act="tog-hdr" style="gap:9px;font-size:12.5px;font-weight:500"><div class="switch" data-on="${d.hasHeader}"></div><span>First row is header</span></button>
+              <select id="imp-del" style="width:auto;min-width:118px">
+                <option value="," ${d.delimiter===','?'selected':''}>Comma (,)</option>
+                <option value=";" ${d.delimiter===';'?'selected':''}>Semicolon (;)</option>
+                <option value="\t" ${d.delimiter==='\t'?'selected':''}>Tab</option>
+              </select>
+            </div>
+          </section>
+          <div class="badge tabular ${p.questions.length?'b-ok':'b-err'}" style="justify-content:space-between;padding:10px 13px;border-radius:12px">
+            <span>${p.questions.length} question${p.questions.length===1?'':'s'} ready</span>
+            <span>${p.skipped ? `${p.skipped} skipped` : 'All valid'}</span>
+          </div>
+          <section class="card stack-sm">
+            <div class="xs muted" style="font-weight:650;margin-bottom:2px">Column Mapping</div>
+            <label class="map-row"><strong>Question</strong><select data-mp="question">${optsHtml(d.mapping.question, false)}</select></label>
+            ${Array.from({length:slots},(_,i)=>`<label class="map-row"><span class="muted">Option ${L[i]}${i>=2?' (opt)':''}</span><select data-mo="${i}">${optsHtml(d.mapping.options[i]??-1, i>=2)}</select></label>`).join('')}
+            <label class="map-row"><strong>Correct Answer</strong><select data-mp="answer">${optsHtml(d.mapping.answer, false)}</select></label>
+            <label class="map-row"><span class="muted">Explanation (opt)</span><select data-mp="explanation">${optsHtml(d.mapping.explanation, true)}</select></label>
+          </section>
+          ${p.questions.length ? `<section class="card stack-md"><div class="xs muted" style="font-weight:650">Preview</div>${p.questions.slice(0,2).map((q,idx)=>`<div class="stack-sm" style="${idx?'border-top:1px solid var(--border-soft);padding-top:10px':''}"><div class="sm" style="font-weight:600">${idx+1}. ${esc(q.q)}</div>${q.options.map((o,oi)=>`<div class="rev-ans ${oi===q.answer?'b-ok':'b-mut'}" style="display:flex;justify-content:space-between;align-items:center;${oi===q.answer?'font-weight:600':''}"><span><strong>${L[oi]}.</strong> ${esc(o)}</span>${oi===q.answer?IC.chk:''}</div>`).join('')}</div>`).join('')}</section>` : ''}
+          <button class="btn btn-primary btn-block" data-act="save-imp" ${p.questions.length?'':'disabled'}>Save Deck (${p.questions.length} Qs)</button>
+        </main>
+      `;
+    }
+
+    function vQuiz() {
+      const q = state.quiz; if (!q) return vHome();
+      const d = state.decks.find(x => x.id === q.deckId); if (!d) return vHome();
+      const it = q.items[q.current], o = d.questions[it.qIdx], tot = q.items.length, pct = Math.round(((q.current + 1) / tot) * 100);
+      const ans = it.chosen !== null, rev = q.instant && ans;
+      let rc = 0, ra = 0; q.items.forEach(x => { if (x.chosen !== null) { ra++; if (x.optOrder[x.chosen] === d.questions[x.qIdx].answer) rc++; } });
+      const last = q.current === tot - 1, allDone = ra === tot;
+      return `
+        <header class="hdr">
+          <div class="hdr-row">
+            <button class="btn-ghost row" style="gap:4px" data-act="exit">${IC.back} Exit</button>
+            <div class="xs tabular" style="font-weight:700">Q ${q.current+1} / ${tot}</div>
+            <div class="row" style="gap:4px">
+              ${q.instant && ra ? `<span class="badge b-ok tabular">${rc}/${ra}</span>` : ''}
+              <button class="btn-ghost" style="${it.flagged?'color:var(--warning)':''}" data-act="flag">${it.flagged?IC.flagOn:IC.flag}</button>
+            </div>
+          </div>
+          <div class="progress"><div style="width:${pct}%"></div></div>
+        </header>
+        <main>
+          ${o.topic ? `<span class="badge b-mut" style="align-self:flex-start">${esc(o.topic)}</span>` : ''}
+          <div class="q-text">${esc(o.q)}</div>
+          <div class="stack-sm">
+            ${it.optOrder.map((oi, pos) => {
+              const sel = it.chosen === pos, ok = oi === o.answer;
+              let cls = 'opt', icon = '';
+              if (rev) { if (ok) { cls += ' ok'; icon = `<span style="color:var(--success)">${IC.chk}</span>`; } else if (sel) { cls += ' bad'; icon = `<span style="color:var(--error)">${IC.x}</span>`; } }
+              else if (sel) cls += ' sel';
+              return `<button class="${cls}" data-act="opt" data-pos="${pos}" ${rev?'disabled':''}><span class="opt-key">${L[pos]}</span><span class="opt-lbl">${esc(o.options[oi])}</span>${icon}</button>`;
+            }).join('')}
+          </div>
+          ${rev && o.explanation ? `<div class="card stack-sm" style="padding:13px"><div class="xs" style="font-weight:700;color:${it.optOrder[it.chosen]===o.answer?'var(--success)':'var(--error)'}">${it.optOrder[it.chosen]===o.answer?'Correct!':`Answer: ${L[it.optOrder.indexOf(o.answer)]}`}</div><div class="xs muted">${esc(o.explanation)}</div></div>` : ''}
+        </main>
+        <footer class="ftr"><div class="row">
+          <button class="btn btn-outline" data-act="prev" ${q.current?'':'disabled'}>Prev</button>
+          ${last ? `<button class="btn btn-primary grow" data-act="finish">Finish & See Score</button>` : `<button class="btn ${ans?'btn-primary':'btn-outline'} grow" data-act="next">${ans?'Next Question':'Skip'}</button>${allDone?`<button class="btn btn-success btn-sm" style="min-height:46px" data-act="finish">Done</button>`:''}`}
+        </div></footer>
+      `;
+    }
+
+    function vResults() {
+      const r = state.result; if (!r) return vHome();
+      const d = state.decks.find(x => x.id === r.deckId);
+      const circ = 2 * Math.PI * 44, off = circ - (r.pct / 100) * circ;
+      const col = r.pct >= 75 ? 'var(--success)' : r.pct >= 50 ? 'var(--warning)' : 'var(--error)';
+      const fil = r.details.filter(x => state.filter === 'all' ? true : state.filter === 'flagged' ? x.flagged : x.status === state.filter);
+      return `
+        <header class="hdr"><div class="hdr-row"><button class="btn-ghost row" style="gap:4px" data-act="home">${IC.back} Decks</button><div class="xs truncate" style="font-weight:700">${esc(r.deckName)}</div><div style="width:52px"></div></div></header>
+        <main>
+          <section class="card stack-md" style="text-align:center">
+            <div class="ring-wrap">
+              <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="var(--border)" stroke-width="8"/><circle cx="50" cy="50" r="44" fill="none" stroke="${col}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${off}"/></svg>
+              <div class="ring-center"><strong class="tabular">${r.pct}%</strong><span class="tabular">${r.correct}/${r.total}</span></div>
+            </div>
+            <div>
+              <h1 style="font-size:17px;margin:0">${r.pct===100?'Perfect score!':r.pct>=80?'Great job!':r.pct>=60?'Solid progress':'Keep practicing'}</h1>
+              <div class="xs muted tabular" style="margin-top:3px">${esc(r.modeLabel)} · ${fmtDur(r.dur)}${r.prevBest!==null && r.pct>r.prevBest?' · New best!':r.prevBest!==null?` · Best ${r.prevBest}%`:''}</div>
+            </div>
+            <div class="stat-grid">
+              <div class="stat-box"><strong class="tabular" style="color:var(--success)">${r.correct}</strong><span>Correct</span></div>
+              <div class="stat-box"><strong class="tabular" style="color:var(--error)">${r.wrong}</strong><span>Wrong</span></div>
+              <div class="stat-box"><strong class="tabular muted">${r.skipped}</strong><span>Skipped</span></div>
+            </div>
+            <div class="stack-sm">
+              ${r.wrongCount && d ? `<button class="btn btn-primary btn-block" data-act="retry-res" data-id="${d.id}">${IC.ref} Retry ${r.wrongCount} Missed</button>` : ''}
+              <div class="row">
+                ${d ? `<button class="btn btn-outline btn-sm grow" style="min-height:44px" data-act="start" data-id="${d.id}">Retake Deck</button>` : ''}
+                <button class="btn btn-outline btn-sm grow" style="min-height:44px" data-act="home">All Decks</button>
+              </div>
+            </div>
+          </section>
+          <div class="chip-strip">
+            ${[['all',`All (${r.details.length})`],['wrong',`Wrong (${r.wrong})`],['skipped',`Skipped (${r.skipped})`],['correct',`Correct (${r.correct})`],['flagged',`Flagged (${r.details.filter(x=>x.flagged).length})`]].map(([k,lb])=>`<button class="chip tabular ${state.filter===k?'on':''}" data-act="fil" data-f="${k}">${lb}</button>`).join('')}
+          </div>
+          <div class="stack-sm">
+            ${!fil.length ? `<div class="xs muted" style="text-align:center;padding:20px 0">Nothing in this filter.</div>` : fil.map((x, i) => `
+              <div class="card stack-sm" style="padding:13px">
+                <div class="row" style="align-items:flex-start;justify-content:space-between">
+                  <div class="sm" style="font-weight:600">${i+1}. ${esc(x.q)}</div>
+                  <span class="badge ${x.status==='correct'?'b-ok':x.status==='wrong'?'b-err':'b-mut'}" style="flex-shrink:0">${x.status==='correct'?'Right':x.status==='wrong'?'Wrong':'Skipped'}</span>
+                </div>
+                ${x.chosenIdx!==null && x.chosenIdx!==x.correctIdx ? `<div class="rev-ans b-err">Your answer: <strong>${L[x.chosenIdx]}.</strong> ${esc(x.options[x.chosenIdx])}</div>` : ''}
+                <div class="rev-ans b-ok">Correct: <strong>${L[x.correctIdx]}.</strong> ${esc(x.options[x.correctIdx])}</div>
+                ${x.explanation ? `<div class="xs muted">${esc(x.explanation)}</div>` : ''}
+              </div>
+            `).join('')}
+          </div>
+        </main>
+      `;
+    }
+
+    function render() {
+      const a = document.getElementById('app');
+      a.innerHTML = state.view === 'import' ? vImport() : state.view === 'quiz' ? vQuiz() : state.view === 'results' ? vResults() : vHome();
+      const dz = document.getElementById('dz');
+      if (dz) {
+        ['dragenter','dragover'].forEach(e => dz.addEventListener(e, ev => { ev.preventDefault(); dz.classList.add('over'); }));
+        ['dragleave','drop'].forEach(e => dz.addEventListener(e, ev => { ev.preventDefault(); dz.classList.remove('over'); }));
+        dz.addEventListener('drop', ev => { const f = ev.dataTransfer.files && ev.dataTransfer.files[0]; if (f) readFile(f); });
+      }
+      const s = document.getElementById('d-search');
+      if (s) s.oninput = () => { const p = s.selectionStart; state.search = s.value; render(); const n = document.getElementById('d-search'); if (n) { n.focus(); n.setSelectionRange(p, p); } };
+      const nm = document.getElementById('imp-name'); if (nm && state.draft) nm.oninput = () => { state.draft.name = nm.value; };
+      const dlEl = document.getElementById('imp-del'); if (dlEl && state.draft) dlEl.onchange = () => { const d = state.draft; d.delimiter = dlEl.value; d.rows = parseCSV(d.rawCsv, d.delimiter); d.mapping = autoMap(d.hasHeader ? d.rows[0] : d.rows[0].map((_, i) => `Column ${i + 1}`), d.hasHeader ? d.rows.slice(1) : d.rows); render(); };
+      document.querySelectorAll('[data-mp]').forEach(el => el.onchange = () => { if (state.draft) { state.draft.mapping[el.dataset.mp] = +el.value; render(); } });
+      document.querySelectorAll('[data-mo]').forEach(el => el.onchange = () => {
+        if (!state.draft) return;
+        const o = state.draft.mapping.options.slice(); while (o.length < 4) o.push(-1);
+        o[+el.dataset.mo] = +el.value; state.draft.mapping.options = o.filter(v => v >= 0); render();
+      });
+    }
+
+    function readFile(f) { const r = new FileReader(); r.onload = () => startImport(String(r.result || ''), f.name); r.onerror = () => toast('Could not read file'); r.readAsText(f); }
+
+    document.addEventListener('click', e => {
+      const b = e.target.closest('[data-act]');
+      if (!b) { if (state.menuId) { state.menuId = null; render(); } return; }
+      const act = b.dataset.act, id = b.dataset.id, d = id ? state.decks.find(x => x.id === id) : null;
+      if (act !== 'menu' && state.menuId) state.menuId = null;
+      if (act === 'install-pwa' && pwaPrompt) { pwaPrompt.prompt(); pwaPrompt.userChoice.then(() => { pwaPrompt = null; render(); }); return; }
+      if (act === 'close') closeModal();
+      else if (act === 'pick') document.getElementById('csv-input').click();
+      else if (act === 'paste') showPaste();
+      else if (act === 'demo') addDemo();
+      else if (act === 'sample') { dl('sample_mcq.csv', SAMPLE_CSV, 'text/csv;charset=utf-8'); toast('Sample CSV downloaded'); }
+      else if (act === 'cancel-imp') { state.draft = null; state.view = 'home'; render(); }
+      else if (act === 'tog-hdr' && state.draft) { const x = state.draft; x.hasHeader = !x.hasHeader; x.mapping = autoMap(x.hasHeader ? x.rows[0] : x.rows[0].map((_, i) => `Column ${i + 1}`), x.hasHeader ? x.rows.slice(1) : x.rows); render(); }
+      else if (act === 'save-imp') saveImport();
+      else if (act === 'menu') { state.menuId = state.menuId === id ? null : id; render(); }
+      else if (act === 'start' && d) showStart(d);
+      else if (act === 'resume' && d && d.savedProgress) { state.quiz = Object.assign({}, d.savedProgress, { startedAt: Date.now() }); state.view = 'quiz'; render(); }
+      else if (act === 'retry' && d && d.wrongIndices.length) launch(d, { mode: 'wrong', shuffleQ: true, shuffleOpts: state.prefs.shuffleOpts, instant: state.prefs.instant });
+      else if (act === 'retry-res' && d) launch(d, { mode: 'wrong', shuffleQ: true, shuffleOpts: state.prefs.shuffleOpts, instant: true });
+      else if (act === 'rename' && d) { render(); showRename(d); }
+      else if (act === 'export' && d) { dl((d.name.replace(/[^a-z0-9_\- ]+/gi,'').trim().replace(/\s+/g,'_')||'quiz')+'.csv', d.rawCsv || '', 'text/csv;charset=utf-8'); render(); toast('CSV exported'); }
+      else if (act === 'hist' && d) { render(); showHist(d); }
+      else if (act === 'del' && d) { render(); showDel(d); }
+      else if (act === 'bak-out') { dl('quickquiz_backup.json', JSON.stringify({ version: 1, decks: state.decks }), 'application/json'); toast('Backup downloaded'); }
+      else if (act === 'bak-in') document.getElementById('bak-input').click();
+      else if (act === 'exit') showExit();
+      else if (act === 'flag' && state.quiz) { const it = state.quiz.items[state.quiz.current]; it.flagged = !it.flagged; render(); }
+      else if (act === 'opt' && state.quiz) { const it = state.quiz.items[state.quiz.current]; if (state.quiz.instant && it.chosen !== null) return; it.chosen = +b.dataset.pos; render(); }
+      else if (act === 'prev' && state.quiz && state.quiz.current > 0) { state.quiz.current--; render(); }
+      else if (act === 'next' && state.quiz && state.quiz.current < state.quiz.items.length - 1) { state.quiz.current++; render(); }
+      else if (act === 'finish') finish();
+      else if (act === 'home') { state.view = 'home'; state.result = null; render(); }
+      else if (act === 'fil') { state.filter = b.dataset.f; render(); }
+    });
+
+    document.getElementById('csv-input').onchange = e => { const f = e.target.files && e.target.files[0]; if (f) readFile(f); e.target.value = ''; };
+    document.getElementById('bak-input').onchange = e => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = async () => {
+        try {
+          const data = JSON.parse(String(r.result || '{}')), list = Array.isArray(data.decks) ? data.decks : []; let n = 0;
+          for (const d of list) if (d && d.id && Array.isArray(d.questions)) { const i = state.decks.findIndex(x => x.id === d.id); if (i >= 0) state.decks[i] = d; else state.decks.push(d); await dbPut(d); n++; }
+          render(); toast(`Restored ${n} deck${n===1?'':'s'}`);
+        } catch { toast('Invalid backup file'); }
+      };
+      r.readAsText(f); e.target.value = '';
+    };
+
+    document.addEventListener('keydown', e => {
+      if (state.view !== 'quiz' || !state.quiz || ['INPUT','TEXTAREA'].includes(e.target.tagName)) return;
+      const k = e.key.toLowerCase(), it = state.quiz.items[state.quiz.current];
+      if ('123456'.includes(k)) { const p = +k - 1; if (p < it.optOrder.length && !(state.quiz.instant && it.chosen !== null)) { it.chosen = p; render(); } }
+      else if ('abcdef'.includes(k)) { const p = k.charCodeAt(0) - 97; if (p < it.optOrder.length && !(state.quiz.instant && it.chosen !== null)) { it.chosen = p; render(); } }
+      else if (k === 'arrowright' || (k === 'enter' && it.chosen !== null)) { if (state.quiz.current === state.quiz.items.length - 1) finish(); else { state.quiz.current++; render(); } }
+      else if (k === 'arrowleft' && state.quiz.current > 0) { state.quiz.current--; render(); }
+      else if (k === 'f') { it.flagged = !it.flagged; render(); }
+    });
+
+    dbGetAll().then(d => { state.decks = d; render(); });
+  })();
+  </script>
+</body>
+</html>

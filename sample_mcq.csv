@@ -1,0 +1,13 @@
+question,option_a,option_b,option_c,option_d,answer,explanation,topic
+"Which planet is known as the Red Planet?",Venus,Mars,Jupiter,Mercury,B,"Iron oxide (rust) on the Martian surface gives Mars its reddish color.",Astronomy
+"What is the chemical symbol for Gold?",Go,Gd,Au,Ag,C,"Au comes from the Latin word aurum, meaning shining dawn.",Chemistry
+"Which data structure operates on a LIFO (Last In, First Out) principle?",Queue,Stack,Linked List,Heap,B,"A stack pushes and pops elements from the same end.",CS
+"What is the capital of Australia?",Sydney,Melbourne,Canberra,Perth,C,"Canberra was chosen as a compromise between Sydney and Melbourne in 1908.",Geography
+"Which gas makes up roughly 78% of Earth's atmosphere?",Oxygen,Carbon Dioxide,Nitrogen,Argon,C,"Nitrogen accounts for about 78%, oxygen 21%, and argon nearly 1%.",Science
+"In HTTP, which status code indicates a resource was not found?",301,403,404,500,C,"404 Not Found means the server could not find the requested resource.",Web
+"Who wrote the play Hamlet?",Charles Dickens,William Shakespeare,Jane Austen,Leo Tolstoy,B,"William Shakespeare wrote Hamlet around 1600.",Literature
+"What is the smallest prime number?",0,1,2,3,C,"2 is the smallest prime number and the only even prime.",Math
+"Which organ produces insulin in the human body?",Liver,Kidney,Pancreas,Spleen,C,"Beta cells in the pancreas secrete insulin to regulate blood glucose.",Biology
+"What does CPU stand for?",Central Process Unit,Central Processing Unit,Computer Personal Unit,Core Power Unit,B,"The CPU executes instructions that make up a computer program.",CS
+"Which ocean is the largest by surface area?",Atlantic,Indian,Arctic,Pacific,D,"The Pacific Ocean covers about one-third of Earth's surface.",Geography
+"At standard pressure, at what temperature (°C) does water boil?",90,95,100,110,C,"Water boils at 100 °C (212 °F) at sea level.",Physics
