@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quickquiz-v1';
+const CACHE_NAME = 'quickquiz-v2';
 const ASSETS = [
   './',
   './index.html',
