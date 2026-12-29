@@ -396,8 +396,8 @@
       window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
     }
 
-    const PREFS_KEY = 'quickquiz_offline_prefs_v1';
-    const DEFAULT_PREFS = { mode: 'all', count: 10, shuffleQ: true, shuffleOpts: false, instant: true };
+    const PREFS_KEY = 'quickquiz_offline_prefs_v2';
+    const DEFAULT_PREFS = { mode: 'all', count: 10, shuffleQ: true, shuffleOpts: true, instant: true };
     function loadPrefs() {
       try {
         const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
